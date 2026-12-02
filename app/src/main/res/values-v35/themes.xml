@@ -1,0 +1,6 @@
+<resources>
+    <!-- Android 15 强制 edge-to-edge 时仍保持传统布局：状态栏信息完整可见、内容位于其下方 -->
+    <style name="Theme.Shacklendar" parent="Theme.Shacklendar.Base">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

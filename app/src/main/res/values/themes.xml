@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.Shacklendar.Base" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <!-- 保持系统状态栏可见，浅色背景配深色图标 -->
+        <item name="android:statusBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <!-- API 35+ 通过 values-v35 覆盖，追加 edge-to-edge 退出声明 -->
+    <style name="Theme.Shacklendar" parent="Theme.Shacklendar.Base" />
+</resources>

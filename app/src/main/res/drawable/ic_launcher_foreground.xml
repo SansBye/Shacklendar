@@ -1,0 +1,51 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 日历主体 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,38 h48 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-48 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z" />
+    <!-- 顶部色带 -->
+    <path
+        android:fillColor="#0E7C6B"
+        android:pathData="M30,38 h48 v12 h-48 z" />
+    <!-- 装订环 -->
+    <path
+        android:fillColor="#0E7C6B"
+        android:pathData="M42,30 h4 v16 h-4 z" />
+    <path
+        android:fillColor="#0E7C6B"
+        android:pathData="M62,30 h4 v16 h-4 z" />
+    <!-- 金币 -->
+    <path
+        android:fillColor="#FFC107"
+        android:pathData="M54,52 a10,10 0 1 0 0,20 a10,10 0 1 0 0,-20" />
+    <!-- 人民币符号 -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M54,56 L54,70" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M49,58 L59,58" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M49,63 L59,63" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M49.5,54 L52.5,58" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M58.5,54 L55.5,58" />
+</vector>

@@ -1,0 +1,15 @@
+*.iml
+.gradle
+.kotlin
+/local.properties
+/.idea
+.DS_Store
+# 构建产物（根目录与各模块的 build 目录）
+build/
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+# 本地构建工具链（仅用于本机编译验证，不入库）
+.toolchain/
