@@ -4,12 +4,73 @@
 > Windows 无法编译 iOS 程序。所以流程永远是：**在 Mac 上编译 → 签名 → 装进 iPhone**。
 > "Mac"可以是真机、租的云 Mac，或云构建服务（免费额度够用）。
 
-## 三条路线（按成本从低到高）
+---
+
+## ★ 已选定路线：GitHub 云构建 + 爱思助手侧载（全程 Windows，免费）
+
+> 工程已本地提交好（65 个文件、无构建产物），GitHub Actions 工作流已就位：
+> 只要把代码推到 GitHub，云端 macOS 会自动编译出安装包（约 5~10 分钟），
+> 下载后用爱思助手签名装进 iPhone。**7 天到期后用爱思重新签一次即可，数据不丢。**
+
+### 第 1 步：把代码推到 GitHub
+
+**方式一：命令行推送（已全部准备好，推荐）**
+
+1. 网页登录 GitHub → 右上角 **+ → New repository** → 名字填 `Shacklendar` →
+   Private 或 Public 均可 → **不要勾选** "Add a README / .gitignore" → Create repository。
+2. 创建访问令牌：头像 → Settings → 最底部 Developer settings →
+   Personal access tokens → Tokens (classic) → Generate new token (classic) →
+   只勾 `repo` 权限 → 生成后**复制保存**（只显示一次）。
+3. 在本机 PowerShell 里执行（把 `<你的用户名>` 换掉）：
+   ```powershell
+   cd D:\AndroidProjects\Shacklendar
+   git remote add origin https://github.com/<你的用户名>/Shacklendar.git
+   git push -u origin main
+   ```
+   弹出登录时：用户名填 GitHub 用户名，密码填第 2 步的令牌。
+   （git 已配置好 openssl 后端，无需代理即可推送。）
+
+**方式二：网页上传（不想用令牌时）**
+
+新建空仓库后 → Add file → Upload files → 把下面这些文件夹/文件拖进网页（**不要拖 `.toolchain` 和 `app\build`**）：
+`.github`、`ios`、`app`、`gradle`、根目录下的 `build.gradle.kts`、`settings.gradle.kts`、`gradle.properties`、
+`gradlew`、`gradlew.bat`、`README.md`、`CHANGELOG.md`、`MIGRATION.md` → Commit changes。
+
+### 第 2 步：等云端编译、下载安装包
+
+1. 仓库页面顶部 **Actions** 标签 → 找到 "Build iOS App" 正在运行的任务 →
+   变绿勾（约 5~10 分钟，免费额度足够）。
+2. 点进该次运行 → 页面底部 **Artifacts** → `Shacklendar-unsigned-ipa` → 下载解压，
+   得到 `Shacklendar-unsigned.ipa`（未签名安装包）。
+
+### 第 3 步：签名并装进 iPhone（免费 Apple ID）
+
+1. Windows 安装**爱思助手**（i4.cn），iPhone 用数据线连电脑，手机上点"信任此电脑"。
+2. 爱思助手 → **工具箱 → IPA 签名** → 导入上一步的 IPA。
+3. 点"添加 Apple ID"登录你的 iCloud 账号（免费账号即可），爱思会自动申请签名证书。
+4. 选择你的 Apple ID 签名 → 开始签名 → 完成后点"安装到设备"。
+5. 手机上：设置 → 通用 → VPN与设备管理 → 信任你的开发者证书 → App 就能打开了。
+
+### 续期与数据
+
+- 免费证书 **7 天过期**：过期后用爱思助手对同一个 IPA 重新签名、覆盖安装即可（**数据不丢**；
+  千万别在手机"删除 App"，那才会丢数据）。
+- 数据迁移：安卓版 设置 → 数据备份 → 导出 JSON → 传到 iPhone → iOS 版 设置 → 数据备份 → 导入。
+- 想一劳永逸（无 7 天限制、可分享）：买 Apple Developer 账号走 TestFlight（见路线 C）。
+
+### 如果 Actions 构建失败
+
+把 Actions 页面的红色任务点开，复制 "Build unsigned app" 步骤里的**红色报错**发我，
+我改完代码你再推送一次即可（云构建免费，试错零成本）。
+
+---
+
+## 三条路线总览（按成本从低到高）
 
 | 路线 | 需要什么 | 费用 | 适合 |
 |---|---|---|---|
-| A. 云 Mac / 借一台 Mac + Xcode 直接装 | 任何一台能跑 Xcode 的 Mac（云 Mac 按小时租） | 免费 Apple ID 即可（App 每 7 天需重装一次） | 想最快用上、愿意每周点一次 |
-| B. 云构建服务出安装包 → 爱思助手/AltStore 侧载 | Windows + 免费 Apple ID + 侧载工具 | 免费（同样 7 天限制） | 只有 Windows、不想租 Mac |
+| B. **云构建服务出安装包 → 爱思助手/AltStore 侧载（已选定）** | Windows + 免费 Apple ID + 爱思助手 | 免费（每 7 天重签一次） | 只有 Windows、不想租 Mac |
+| A. 云 Mac / 借一台 Mac + Xcode 直接装 | 任何一台能跑 Xcode 的 Mac | 免费 Apple ID 即可（每 7 天重装一次） | 想最快用上、愿意每周点一次 |
 | C. 开发者账号 + TestFlight / App Store | Apple Developer Program 账号 | ¥688/年 | 长期正式使用、不折腾、可分享给别人 |
 
 三条路线**都需要一个 Apple ID**（就是 iCloud 账号，免费）。
@@ -48,15 +109,10 @@
 
 ---
 
-## 路线 B：云构建 + 侧载（全程 Windows，但多几步）
+## 路线 B：云构建 + 侧载（已选定，操作见文档顶部 ★ 章节）
 
-### 第 1 步：在云上编译出安装包（IPA）
-把项目传到 GitHub/Gitee 仓库（或直接用网盘把 `ios` 文件夹传给云 Mac），任选其一：
-- **租云 Mac**（如 MacinCloud，约 $1/小时）：远程桌面进去，照路线 A 编译，导出 IPA；
-- **GitHub Actions（免费）**：仓库里加一个 macOS 构建任务即可出未签名安装包。
-
-### 第 2 步：签名（用你自己的 Apple ID）
-- Windows 装 **爱思助手**：连接 iPhone → 工具箱 → IPA 签名 → 选你的 Apple ID 签名（爱思会自动申请免费证书）→ 安装到设备。
+签名与安装要点：
+- Windows 装 **爱思助手**：连接 iPhone → 工具箱 → IPA 签名 → 选你的 Apple ID 签名（自动申请免费证书）→ 安装到设备。
 - 或使用 **AltStore** / **Sideloadly**：同样用免费 Apple ID 签名（7 天过期，AltStore 可在同一 WiFi 下自动续签）。
 
 > 提醒：第三方签名/侧载工具的稳定性与安全性良莠不齐，选知名工具，Apple ID 密码只在签名工具内使用，避免"共享企业证书"类服务。
@@ -82,10 +138,9 @@
 
 ## 需要你动手的步骤清单（我能协助的部分）
 
-- [ ] 注册/确认一个 Apple ID（免费）
-- [ ] 弄到 Mac（借/租）或建 GitHub 仓库走云构建
-- [ ] iPhone 连接、信任电脑、信任开发者证书（手机上的两次点信任）
-- [ ] 首次 Run / 安装
+- [ ] 新建 GitHub 仓库并把代码推上去（或网页上传，见顶部 ★ 章节）
+- [ ] 等 Actions 变绿，下载 `Shacklendar-unsigned-ipa` 安装包
+- [ ] 安装爱思助手、连接 iPhone、Apple ID 签名并安装
+- [ ] 手机上两次"信任"操作（信任电脑、信任开发者证书）
 
-我能帮你做的：按你选定的路线把对应步骤展开成命令；生成标准 Xcode 工程（已附 `project.yml`）；
-写 GitHub Actions 云构建脚本；远程陪你排查编译报错。
+我能帮你做的：排查 Actions 构建报错（把红字发我）；按需调整功能；数据迁移指导。
