@@ -230,10 +230,10 @@ struct EventFormSheet: View {
                     DatePicker(
                         "日期",
                         selection: Binding(
-                            get: { date(fromEpochDay: epochDay) },
-                            set: { epochDay = epochDay(from: $0); error = nil }
+                            get: { Shacklendar.date(fromEpochDay: epochDay) },
+                            set: { epochDay = Shacklendar.epochDay(from: $0); error = nil }
                         ),
-                        in: date(fromEpochDay: minDay)...date(fromEpochDay: maxDay),
+                        in: Shacklendar.date(fromEpochDay: minDay)...Shacklendar.date(fromEpochDay: maxDay),
                         displayedComponents: .date
                     )
                     if isTimer {
@@ -386,7 +386,6 @@ struct MoneyDetailSheet: View {
 // MARK: - 日期选择弹窗（搜索等场景，无90天限制）
 
 struct DatePickSheet: View {
-    @Environment(\.colorScheme) var cs
     @Environment(\.dismiss) private var dismiss
 
     let initial: Int64
@@ -397,11 +396,10 @@ struct DatePickSheet: View {
     init(initial: Int64, onPick: @escaping (Int64) -> Void) {
         self.initial = initial
         self.onPick = onPick
-        _date = State(initialValue: date(fromEpochDay: initial))
+        _date = State(initialValue: Shacklendar.date(fromEpochDay: initial))
     }
 
     var body: some View {
-        let pal = Palette.current(cs)
         VStack(spacing: 12) {
             DatePicker("选择日期", selection: $date, displayedComponents: .date)
                 .datePickerStyle(.graphical)

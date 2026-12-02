@@ -9,7 +9,7 @@ struct CalendarView: View {
     private enum CalMode { case month, year, day }
 
     @State private var mode: CalMode = .month
-    @State private var monthIndex: Int = currentMonthIndex()
+    @State private var monthIndex: Int = Self.currentMonthIndex()
     @State private var year: Int = Calendar.current.component(.year, from: Date())
     @State private var selectedEpochDay: Int64 = todayEpochDay()
     @State private var detailEvent: Event?
@@ -89,7 +89,7 @@ struct CalendarView: View {
     }
 
     private func goToday() {
-        monthIndex = currentMonthIndex()
+        monthIndex = Self.currentMonthIndex()
         year = Calendar.current.component(.year, from: Date())
         selectedEpochDay = todayEpochDay()
     }
@@ -109,7 +109,7 @@ struct CalendarView: View {
         (2000 + index / 12, index % 12 + 1)
     }
 
-    private func currentMonthIndex() -> Int {
+    private static func currentMonthIndex() -> Int {
         let c = Calendar.current.dateComponents([.year, .month], from: Date())
         return ((c.year ?? 2000) - 2000) * 12 + ((c.month ?? 1) - 1)
     }
