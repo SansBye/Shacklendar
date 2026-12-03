@@ -81,25 +81,38 @@ struct TransferData: Codable {
     var events: [Event]
 }
 
-// MARK: - 日期工具（本地时区日序，与安卓 epochDay 语义一致）
+// MARK: - 日期工具（本地日历日序，与安卓 java.time.LocalDate.toEpochDay 语义一致）
 let cal = Calendar(identifier: .gregorian)
+
+/// 本地日历锚点：2001-01-01 本地零点
+private let epochReference: Date = {
+    var comps = DateComponents()
+    comps.year = 2001
+    comps.month = 1
+    comps.day = 1
+    return cal.date(from: comps) ?? Date()
+}()
+
+/// 1970-01-01 至 2001-01-01 的日历天数（Java LocalDate.toEpochDay 同口径）
+private let epochDayOfReference: Int64 = 11323
 
 func startOfDay(_ d: Date) -> Date { cal.startOfDay(for: d) }
 
-func todayEpochDay() -> Int64 {
-    Int64(startOfDay(Date()).timeIntervalSince1970 / 86400)
+/// 本地日历日序。注意：不能用"UTC 秒数 ÷ 86400 再截断"——
+/// 在 UTC+8 等东时区会把今天截断成昨天（导致今日页偏移一天、月统计多算上月最后一天）。
+func epochDay(from date: Date) -> Int64 {
+    let days = cal.dateComponents([.day], from: epochReference, to: startOfDay(date)).day ?? 0
+    return epochDayOfReference + Int64(days)
+}
+
+func todayEpochDay() -> Int64 { epochDay(from: Date()) }
+
+func date(fromEpochDay epochDay: Int64) -> Date {
+    cal.date(byAdding: .day, value: Int(epochDay - epochDayOfReference), to: epochReference) ?? epochReference
 }
 
 func dateComponents(epochDay: Int64) -> DateComponents {
-    cal.dateComponents([.year, .month, .day, .weekday], from: Date(timeIntervalSince1970: Double(epochDay) * 86400))
-}
-
-func epochDay(from date: Date) -> Int64 {
-    Int64(startOfDay(date).timeIntervalSince1970 / 86400)
-}
-
-func date(fromEpochDay epochDay: Int64) -> Date {
-    Date(timeIntervalSince1970: Double(epochDay) * 86400)
+    cal.dateComponents([.year, .month, .day, .weekday], from: date(fromEpochDay: epochDay))
 }
 
 func yearMonthKey(epochDay: Int64) -> String {
@@ -318,6 +331,26 @@ func buildYearBuckets(_ events: [Event], today: Int64, wageForMonth: @escaping W
             stats: aggStats(es, wageForMonth: wageForMonth)
         )
     }
+}
+
+// MARK: - 签名有效期（读取安装包内 embedded.mobileprovision 的 ExpirationDate）
+func provisionExpirationDate() -> Date? {
+    guard let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
+          let data = FileManager.default.contents(atPath: path) else { return nil }
+    // 描述文件是 CMS 包装的 plist，plist 段为明文，可直接截取解析
+    guard let text = String(data: data, encoding: .ascii),
+          let start = text.range(of: "<plist"),
+          let end = text.range(of: "</plist>") else { return nil }
+    let plistText = String(text[start.lowerBound..<end.upperBound])
+    guard let plistData = plistText.data(using: .utf8),
+          let plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
+          let expiration = plist["ExpirationDate"] as? Date else { return nil }
+    return expiration
+}
+
+func provisionRemainingDays() -> Int? {
+    guard let exp = provisionExpirationDate() else { return nil }
+    return max(Int(ceil(exp.timeIntervalSinceNow / 86400)), 0)
 }
 
 // MARK: - 搜索过滤（与安卓一致：空条件不显示结果）

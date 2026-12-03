@@ -15,6 +15,9 @@ final class AppStore: ObservableObject {
     /// 时薪提醒横幅：本会话内可关闭
     var wageBannerHidden = false
 
+    /// 签名到期提醒横幅：本会话内可关闭
+    var signBannerHidden = false
+
     private var dataURL: URL {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         return dir.appendingPathComponent("shacklendar-data.json")

@@ -59,6 +59,9 @@ struct MainPager: View {
                 }
                 .buttonStyle(.plain)
             }
+            if let days = provisionRemainingDays(), days <= 3, !store.signBannerHidden {
+                ProvisionBanner(pal: pal, remainingDays: days, onClose: { store.signBannerHidden = true })
+            }
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
                     // 背景固定于页面滑动层之下：切换页面时背景不随内容滑动。
@@ -149,6 +152,34 @@ struct WageBanner: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 15))
             Text("请设置当前月份的时薪，以确保统计准确。")
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13))
+            }
+        }
+        .foregroundColor(pal.onTertiaryContainer)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(pal.tertiaryContainer)
+    }
+}
+
+// MARK: - 签名到期提醒横幅（剩余 ≤3 天时显示）
+
+struct ProvisionBanner: View {
+    let pal: Palette
+    let remainingDays: Int
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 15))
+            Text(remainingDays <= 0
+                 ? "签名已到期：请连接电脑用 Sideloadly/爱思重新签名安装（数据不丢）"
+                 : "签名将于 \(remainingDays) 天后到期，请连接电脑让 Sideloadly/爱思自动续签")
                 .font(.footnote)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onClose) {

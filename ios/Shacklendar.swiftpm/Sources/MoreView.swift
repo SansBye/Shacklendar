@@ -26,10 +26,17 @@ struct MoreView: View {
             }
             .frame(maxHeight: .infinity)
             Spacer()
-            Text("Shacklendar iOS v1.3.1")
+            Text("Shacklendar iOS v1.3.2")
                 .font(.caption)
                 .foregroundColor(pal.onSurfaceVariant)
                 .padding(.bottom, 12)
+            if let days = provisionRemainingDays() {
+                Text(days <= 0 ? "签名已到期：请连接电脑重新签名安装"
+                               : "签名有效期：剩余 \(days) 天")
+                    .font(.caption2)
+                    .foregroundColor(days <= 3 ? pal.error : pal.onSurfaceVariant)
+                    .padding(.bottom, 12)
+            }
         }
     }
 }
