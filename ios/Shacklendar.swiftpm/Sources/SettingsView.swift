@@ -197,13 +197,13 @@ struct SettingsView: View {
                 store.showToast("导出失败，请重试")
             }
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json, .plainText]) { result in
             if case .success(let url) = result {
-                if let data = try? Data(contentsOf: url) {
+                if let data = Self.readPickedFile(url) {
                     pendingImportData = data
                     confirmImport = true
                 } else {
-                    store.showToast("读取文件失败")
+                    store.showToast("无法读取文件：请在“文件”App 中先点开该文件（让它下载到本地），再重新导入")
                 }
             }
         }
@@ -336,5 +336,23 @@ struct MonthPickerSheet: View {
         }
         .padding(20)
         .presentationDetents([.medium])
+    }
+}
+
+private extension SettingsView {
+    /// 安全读取文件选择器返回的文件：
+    /// 先申请安全作用域授权（文件选择器 URL 需要），再用 NSFileCoordinator 协调读取
+    /// （会触发 iCloud 占位文件的下载，避免"未下载到本地"导致读取失败）。
+    static func readPickedFile(_ url: URL) -> Data? {
+        let didStart = url.startAccessingSecurityScopedResource()
+        defer {
+            if didStart { url.stopAccessingSecurityScopedResource() }
+        }
+        var result: Data?
+        var readError: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &readError) { coordinatedURL in
+            result = try? Data(contentsOf: coordinatedURL)
+        }
+        return result
     }
 }
