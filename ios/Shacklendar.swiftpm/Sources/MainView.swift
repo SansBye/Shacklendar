@@ -60,9 +60,13 @@ struct MainPager: View {
                 .buttonStyle(.plain)
             }
             GeometryReader { geo in
-                ZStack {
-                    // 背景固定于页面滑动层之下：切换页面时背景不随内容滑动
+                ZStack(alignment: .topLeading) {
+                    // 背景固定于页面滑动层之下：切换页面时背景不随内容滑动。
+                    // 显式锚定到视口左上角并固定尺寸，避免被 3 倍宽的页面 HStack
+                    // 撑大 ZStack 后背景被居中错位（甚至盖住内容）。
                     AppBackground(pal: pal, image: store.bgImage, opacity: store.effectiveBgOpacity)
+                        .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                        .zIndex(0)
                     HStack(spacing: 0) {
                         CalendarView()
                             .frame(width: geo.size.width)
@@ -73,7 +77,10 @@ struct MainPager: View {
                     }
                     .frame(width: geo.size.width * 3, height: geo.size.height, alignment: .leading)
                     .offset(x: -CGFloat(page) * geo.size.width + dragOffset)
+                    .zIndex(1)
                 }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .clipped()
                 .contentShape(Rectangle())
                 // 日历页禁用页面级滑动：其网格滑动切换月/年；其余区域左滑返回今日页
                 .gesture(page != 0 ? dragGesture(width: geo.size.width) : nil)
