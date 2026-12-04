@@ -164,7 +164,7 @@ struct SettingsView: View {
                     .foregroundColor(pal.primary)
                 }
 
-                Text("Shacklendar iOS v1.3.2 · 与安卓版数据互通")
+                Text("Shacklendar iOS v1.3.3 · 与安卓版数据互通")
                     .font(.caption2)
                     .foregroundColor(pal.outline)
                     .frame(maxWidth: .infinity)

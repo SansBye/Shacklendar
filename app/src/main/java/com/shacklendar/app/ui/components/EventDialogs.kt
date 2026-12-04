@@ -27,6 +27,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -273,9 +274,12 @@ fun AddEventSheet(vm: MainViewModel, initialDate: LocalDate, onDismiss: () -> Un
                     )
                     Spacer(Modifier.height(8.dp))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("取消") }
-                    Spacer(Modifier.width(8.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilledTonalButton(onClick = onDismiss) { Text("取消") }
                     Button(onClick = {
                         val validationError = validateForm(state)
                         if (validationError != null) {
@@ -355,9 +359,12 @@ fun EditEventSheet(vm: MainViewModel, original: EventEntity, onDismiss: () -> Un
                     )
                     Spacer(Modifier.height(8.dp))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("取消") }
-                    Spacer(Modifier.width(8.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilledTonalButton(onClick = onDismiss) { Text("取消") }
                     Button(onClick = {
                         val validationError = validateForm(state)
                         if (validationError != null) state.error = validationError else showConfirm = true

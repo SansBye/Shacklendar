@@ -82,7 +82,7 @@ fun MorePage(onOpenSub: (SubScreen) -> Unit) {
             }
         }
         Text(
-            "Shacklendar v1.3.0",
+            "Shacklendar v1.3.1",
             Modifier.fillMaxWidth().padding(bottom = 12.dp),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodySmall,

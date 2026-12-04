@@ -261,10 +261,27 @@ struct EventFormSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack {
+                // 取消：左下角，中性底色
+                Button { dismiss() } label: {
+                    Text("取消")
+                        .font(.headline)
+                        .foregroundColor(pal.onSurface)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 10)
+                        .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
                 Spacer()
-                Button("取消") { dismiss() }
-                Button("保存") { saveTapped() }
-                    .bold()
+                // 保存：右下角，主色底色
+                Button { saveTapped() } label: {
+                    Text("保存")
+                        .font(.headline)
+                        .foregroundColor(pal.onPrimary)
+                        .padding(.horizontal, 28)
+                        .padding(.vertical, 10)
+                        .background(pal.primary, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(20)
