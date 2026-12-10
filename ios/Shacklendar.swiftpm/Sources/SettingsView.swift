@@ -16,6 +16,8 @@ struct SettingsView: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var showExporter = false
     @State private var showImporter = false
+    @State private var showPasteImport = false
+    @State private var pasteText = ""
     @State private var confirmImport = false
     @State private var pendingImportData: Data?
 
@@ -140,7 +142,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("数据备份", hint: "导出为 JSON 文件，可在安卓版与 iOS 版之间迁移全部数据（事件、各月时薪、主题与透明度设置）。") {
+                section("数据备份", hint: "文件导入/导出用于常规场景；LiveContainer 等容器内系统文件选择器可能失效，此时可用「粘贴 JSON 导入」或「从 App 文档导入」。") {
                     HStack(spacing: 12) {
                         Button { showExporter = true } label: {
                             HStack(spacing: 6) {
@@ -162,9 +164,57 @@ struct SettingsView: View {
                         }
                     }
                     .foregroundColor(pal.primary)
+                    HStack(spacing: 12) {
+                        Button {
+                            if let data = store.exportData(), let text = String(data: data, encoding: .utf8) {
+                                UIPasteboard.general.string = text
+                                store.showToast("已复制 JSON（\(text.count) 字符），可粘贴到备忘录/微信保存")
+                            } else {
+                                store.showToast("导出失败")
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "doc.on.doc")
+                                Text("复制 JSON")
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(10)
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(pal.outline, lineWidth: 1))
+                        }
+                        Button {
+                            pasteText = UIPasteboard.general.string ?? ""
+                            showPasteImport = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "doc.on.clipboard")
+                                Text("粘贴 JSON 导入")
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(10)
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(pal.outline, lineWidth: 1))
+                        }
+                    }
+                    .foregroundColor(pal.primary)
+                    Button {
+                        if let data = Self.readDocumentsTransferFile() {
+                            pendingImportData = data
+                            confirmImport = true
+                        } else {
+                            store.showToast("App 文档目录中未找到 shacklendar-data.json")
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "folder")
+                            Text("从 App 文档导入（shacklendar-data.json）")
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(10)
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(pal.outline, lineWidth: 1))
+                    }
+                    .foregroundColor(pal.primary)
                 }
 
-                Text("Shacklendar iOS v1.3.3 · 与安卓版数据互通")
+                Text("Shacklendar iOS v1.3.4 · 与安卓版数据互通")
                     .font(.caption2)
                     .foregroundColor(pal.outline)
                     .frame(maxWidth: .infinity)
@@ -184,6 +234,9 @@ struct SettingsView: View {
                 showMonthPicker = false
                 loadWagesFields()
             }
+        }
+        .sheet(isPresented: $showPasteImport) {
+            pasteImportSheet(pal: pal)
         }
         .fileExporter(
             isPresented: $showExporter,
@@ -222,6 +275,68 @@ struct SettingsView: View {
         } message: {
             Text("导入将替换当前全部数据，建议先导出备份。")
         }
+    }
+
+    /// 粘贴 JSON 导入面板（LiveContainer 等容器内文件选择器不可用时的通道）
+    private func pasteImportSheet(pal: Palette) -> some View {
+        VStack(spacing: 12) {
+            Text("粘贴 JSON 导入")
+                .font(.headline)
+                .foregroundColor(pal.onSurface)
+            Text("把从安卓版或其它设备复制/导出的 JSON 内容粘贴到下面，然后点导入。")
+                .font(.caption)
+                .foregroundColor(pal.onSurfaceVariant)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            TextEditor(text: $pasteText)
+                .font(.system(.footnote, design: .monospaced))
+                .frame(minHeight: 220)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(pal.outline.opacity(0.4), lineWidth: 1))
+            HStack {
+                Button("取消") { showPasteImport = false }
+                    .foregroundColor(pal.onSurface)
+                Spacer()
+                Button("导入") {
+                    let trimmed = pasteText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty else {
+                        store.showToast("请先粘贴 JSON 内容")
+                        return
+                    }
+                    guard let data = trimmed.data(using: .utf8),
+                          (try? JSONDecoder().decode(TransferData.self, from: data)) != nil else {
+                        store.showToast("内容不是有效的 Shacklendar JSON")
+                        return
+                    }
+                    pendingImportData = data
+                    showPasteImport = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        confirmImport = true
+                    }
+                }
+                .font(.headline)
+                .foregroundColor(pal.onPrimary)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(pal.primary, in: RoundedRectangle(cornerRadius: 10))
+            }
+        }
+        .padding(20)
+        .onAppear {
+            if pasteText.isEmpty {
+                pasteText = UIPasteboard.general.string ?? ""
+            }
+        }
+    }
+
+    /// 从 App 文档目录读取传输文件（LiveContainer 外置数据文件夹场景）
+    static func readDocumentsTransferFile() -> Data? {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        for name in ["shacklendar-data.json", "shacklendar-import.json"] {
+            let url = dir.appendingPathComponent(name)
+            if let data = try? Data(contentsOf: url), !data.isEmpty {
+                return data
+            }
+        }
+        return nil
     }
 
     private func inputField(_ label: String, text: Binding<String>) -> some View {
