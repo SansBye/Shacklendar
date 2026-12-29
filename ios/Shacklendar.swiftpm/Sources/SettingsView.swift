@@ -22,7 +22,7 @@ struct SettingsView: View {
     @State private var pendingImportData: Data?
     @FocusState private var focusedWageField: WageField?
 
-    /// 时薪输入框焦点（decimalPad 没有回车键，需要「完成」按钮主动清除焦点）
+    /// 时薪输入框焦点（decimalPad 没有回车键，需要固定操作栏主动清除焦点）
     private enum WageField: Hashable {
         case normal
         case overtime
@@ -67,17 +67,7 @@ struct SettingsView: View {
                         Text(e).font(.footnote).foregroundColor(pal.error)
                     }
                     Button {
-                        focusedWageField = nil
-                        guard let n = Double(normalText), n >= 0 else {
-                            wageError = Double(normalText) == nil ? "请输入有效的普通时薪" : "普通时薪不能为负数"
-                            return
-                        }
-                        guard let o = Double(overtimeText), o >= 0 else {
-                            wageError = Double(overtimeText) == nil ? "请输入有效的加班时薪" : "加班时薪不能为负数"
-                            return
-                        }
-                        wageError = nil
-                        store.saveWages(yearMonth: selectedYm, normal: n, overtime: o)
+                        saveWages()
                     } label: {
                         Text("保存时薪")
                             .font(.headline)
@@ -222,25 +212,22 @@ struct SettingsView: View {
                     .foregroundColor(pal.primary)
                 }
 
-                Text("Shacklendar iOS v1.3.5 · 与安卓版数据互通")
+                Text("Shacklendar iOS v1.3.6 · 与安卓版数据互通")
                     .font(.caption2)
                     .foregroundColor(pal.outline)
                     .frame(maxWidth: .infinity)
             }
             .padding(16)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .scrollDismissesKeyboard(.immediately)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if focusedWageField != nil {
+                wageEditingBar
+            }
+        }
         .background(pal.background.ignoresSafeArea())
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("完成") {
-                    focusedWageField = nil
-                }
-            }
-        }
         .onAppear {
             loadWagesFields()
             opacityLocal = store.settings.bgOpacity
@@ -354,6 +341,56 @@ struct SettingsView: View {
             }
         }
         return nil
+    }
+
+    /// 键盘上方的固定操作栏：不依赖键盘自带的 input accessory，
+    /// 即使数字键盘没有回车键、第二项输入框被键盘挡住，也能收起键盘或直接保存。
+    private var wageEditingBar: some View {
+        HStack(spacing: 12) {
+            Button {
+                focusedWageField = nil
+            } label: {
+                Text("收起键盘")
+                    .font(.subheadline)
+                    .foregroundColor(pal.onSurface)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
+            }
+            Button {
+                saveWages()
+            } label: {
+                Text("保存时薪")
+                    .font(.headline)
+                    .foregroundColor(pal.onPrimary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(pal.primary, in: RoundedRectangle(cornerRadius: 10))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(pal.surface)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(pal.outline.opacity(0.25))
+                .frame(height: 1)
+        }
+    }
+
+    private func saveWages() {
+        focusedWageField = nil
+        guard let n = Double(normalText), n >= 0 else {
+            wageError = Double(normalText) == nil ? "请输入有效的普通时薪" : "普通时薪不能为负数"
+            return
+        }
+        guard let o = Double(overtimeText), o >= 0 else {
+            wageError = Double(overtimeText) == nil ? "请输入有效的加班时薪" : "加班时薪不能为负数"
+            return
+        }
+        wageError = nil
+        store.saveWages(yearMonth: selectedYm, normal: n, overtime: o)
     }
 
     private func inputField(_ label: String, text: Binding<String>, field: WageField) -> some View {
