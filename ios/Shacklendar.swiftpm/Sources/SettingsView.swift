@@ -20,6 +20,13 @@ struct SettingsView: View {
     @State private var pasteText = ""
     @State private var confirmImport = false
     @State private var pendingImportData: Data?
+    @FocusState private var focusedWageField: WageField?
+
+    /// 时薪输入框焦点（decimalPad 没有回车键，需要「完成」按钮主动清除焦点）
+    private enum WageField: Hashable {
+        case normal
+        case overtime
+    }
 
     private var pal: Palette { Palette.current(cs) }
 
@@ -54,12 +61,13 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundColor(pal.onSurfaceVariant)
                     }
-                    inputField("普通时薪（元/小时）", text: $normalText)
-                    inputField("加班时薪（元/小时）", text: $overtimeText)
+                    inputField("普通时薪（元/小时）", text: $normalText, field: .normal)
+                    inputField("加班时薪（元/小时）", text: $overtimeText, field: .overtime)
                     if let e = wageError {
                         Text(e).font(.footnote).foregroundColor(pal.error)
                     }
                     Button {
+                        focusedWageField = nil
                         guard let n = Double(normalText), n >= 0 else {
                             wageError = Double(normalText) == nil ? "请输入有效的普通时薪" : "普通时薪不能为负数"
                             return
@@ -214,16 +222,25 @@ struct SettingsView: View {
                     .foregroundColor(pal.primary)
                 }
 
-                Text("Shacklendar iOS v1.3.4 · 与安卓版数据互通")
+                Text("Shacklendar iOS v1.3.5 · 与安卓版数据互通")
                     .font(.caption2)
                     .foregroundColor(pal.outline)
                     .frame(maxWidth: .infinity)
             }
             .padding(16)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(pal.background.ignoresSafeArea())
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") {
+                    focusedWageField = nil
+                }
+            }
+        }
         .onAppear {
             loadWagesFields()
             opacityLocal = store.settings.bgOpacity
@@ -339,16 +356,18 @@ struct SettingsView: View {
         return nil
     }
 
-    private func inputField(_ label: String, text: Binding<String>) -> some View {
+    private func inputField(_ label: String, text: Binding<String>, field: WageField) -> some View {
         TextField(label, text: text)
             .keyboardType(.decimalPad)
             .textFieldStyle(.plain)
             .padding(10)
             .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
+            .focused($focusedWageField, equals: field)
             .onChange(of: text.wrappedValue) { _ in wageError = nil }
     }
 
     private func loadWagesFields() {
+        focusedWageField = nil
         let (n, o) = store.wageForMonth(selectedYm)
         normalText = fmtPlain(n)
         overtimeText = fmtPlain(o)

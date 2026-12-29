@@ -1,6 +1,6 @@
 # Shacklendar 项目交接文档（HANDOFF）
 
-> 最后更新：2026-12-11（安卓 v1.3.1 / iOS v1.3.4）
+> 最后更新：2026-12-29（安卓 v1.3.1 / iOS v1.3.5）
 > 新会话接手请先读完本文，再读 `ios/BUILD_DEPLOY.md`、`ios/LIVE_CONTAINER_MIGRATION.md`、`MIGRATION.md`。
 
 ---
@@ -13,7 +13,7 @@
 | 工作区 | `D:\AndroidProjects\Shacklendar` |
 | GitHub 仓库 | https://github.com/SansBye/Shacklendar （**Public**，无 token 可读；写入需凭证） |
 | 安卓版 | **v1.3.1**（versionCode 9）：Kotlin + Jetpack Compose + Room |
-| iOS 版 | **v1.3.4**（bundleVersion 5）：SwiftUI（Swift Playgrounds App 包 + XcodeGen 工程），位于 `ios/Shacklendar.swiftpm` |
+| iOS 版 | **v1.3.5**（bundleVersion 6）：SwiftUI（Swift Playgrounds App 包 + XcodeGen 工程），位于 `ios/Shacklendar.swiftpm` |
 | 数据互通 | 统一 JSON（`format: "shacklendar"`，v1），详见 `MIGRATION.md` |
 | iOS 分发 | GitHub Actions 云构建出未签名 IPA → Sideloadly/爱思助手签名安装（免费 Apple ID，7 天需重签） |
 
@@ -94,13 +94,14 @@ $env:ANDROID_USER_HOME="D:\AndroidProjects\Shacklendar\.toolchain\android-user-h
 6. **LiveContainer**：重签本体保留 guest 数据；**卸载 LiveContainer 会清空全部 guest 数据** → 定期导出 JSON。
 7. **导入语义**：两端均为**整体替换**（先校验后落库），导入前先导出备份。
 8. 免费签名：7 天到期；Sideloadly 的 Automatic Refresh / AltStore 自动刷新可自动续签（本质是定时重签，非延长证书）。
+9. **iOS 数字键盘（decimalPad）无回车键**：输入框必须配 `@FocusState` + 键盘工具栏「完成」按钮（参考 `SettingsView` 时薪输入），并配合 `.scrollDismissesKeyboard(.interactively)`；否则点进时薪输入框后无法退出编辑状态，键盘会挡住「保存时薪」。
 
 ---
 
 ## 6. 版本历史摘要
 
 - 安卓：1.0 → 1.1.x（主题/背景/手势/统计重构）→ 1.2.x（搜索、按月时薪、统计明细、更多页布局、护眼背景）→ 1.3.0（JSON 导出/导入）→ **1.3.1**（表单按钮布局）。
-- iOS：1.0.0 → 1.3.1（对齐功能）→ 1.3.2（日期口径修复 + 签名提醒）→ 1.3.3（表单按钮布局）→ **1.3.4**（LiveContainer 数据通道）。
+- iOS：1.0.0 → 1.3.1（对齐功能）→ 1.3.2（日期口径修复 + 签名提醒）→ 1.3.3（表单按钮布局）→ 1.3.4（LiveContainer 数据通道）→ **1.3.5**（时薪输入键盘「完成」按钮，修复无法退出输入/保存）。
 - 详见根目录 `CHANGELOG.md`（安卓）与 git log（iOS）。
 
 ---
