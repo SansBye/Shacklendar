@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
+import UIKit
 
 /// 设置页：主题（浅色默认/深色）、按月份时薪、背景（透明度实时预览）、数据备份（与安卓版互通）
 struct SettingsView: View {
@@ -61,8 +62,12 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundColor(pal.onSurfaceVariant)
                     }
-                    inputField("普通时薪（元/小时）", text: $normalText, field: .normal)
-                    inputField("加班时薪（元/小时）", text: $overtimeText, field: .overtime)
+                    // 两项时薪并排放置：键盘弹出时同一行的另一项始终可见、可直接点入，
+                    // 避免竖排时第二项被键盘/操作栏挡住而无法进入编辑。
+                    HStack(alignment: .top, spacing: 10) {
+                        wageFieldColumn("普通时薪（元/小时）", text: $normalText, field: .normal)
+                        wageFieldColumn("加班时薪（元/小时）", text: $overtimeText, field: .overtime)
+                    }
                     if let e = wageError {
                         Text(e).font(.footnote).foregroundColor(pal.error)
                     }
@@ -212,7 +217,7 @@ struct SettingsView: View {
                     .foregroundColor(pal.primary)
                 }
 
-                Text("Shacklendar iOS v1.3.6 · 与安卓版数据互通")
+                Text("Shacklendar iOS v1.3.7 · 与安卓版数据互通")
                     .font(.caption2)
                     .foregroundColor(pal.outline)
                     .frame(maxWidth: .infinity)
@@ -344,16 +349,29 @@ struct SettingsView: View {
     }
 
     /// 键盘上方的固定操作栏：不依赖键盘自带的 input accessory，
-    /// 即使数字键盘没有回车键、第二项输入框被键盘挡住，也能收起键盘或直接保存。
+    /// 即使数字键盘没有回车键、输入框位置变化，也能收起键盘、切换输入项或直接保存。
     private var wageEditingBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
+            if let current = focusedWageField {
+                Button {
+                    focusedWageField = current == .normal ? .overtime : .normal
+                } label: {
+                    Text(current == .normal ? "下一项" : "上一项")
+                        .font(.subheadline)
+                        .foregroundColor(pal.onSurface)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 12)
+                        .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
+                }
+            }
             Button {
                 focusedWageField = nil
+                hideKeyboard()
             } label: {
                 Text("收起键盘")
                     .font(.subheadline)
                     .foregroundColor(pal.onSurface)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 12)
                     .padding(.vertical, 12)
                     .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
             }
@@ -379,8 +397,19 @@ struct SettingsView: View {
         }
     }
 
+    private func wageFieldColumn(_ title: String, text: Binding<String>, field: WageField) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption)
+                .foregroundColor(pal.onSurfaceVariant)
+            inputField("0.00", text: text, field: field)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private func saveWages() {
         focusedWageField = nil
+        hideKeyboard()
         guard let n = Double(normalText), n >= 0 else {
             wageError = Double(normalText) == nil ? "请输入有效的普通时薪" : "普通时薪不能为负数"
             return
@@ -401,6 +430,16 @@ struct SettingsView: View {
             .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
             .focused($focusedWageField, equals: field)
             .onChange(of: text.wrappedValue) { _ in wageError = nil }
+    }
+
+    /// 让当前第一响应者失焦，作为 @FocusState 清空之外的兜底（确保键盘真的收起）。
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
     }
 
     private func loadWagesFields() {
