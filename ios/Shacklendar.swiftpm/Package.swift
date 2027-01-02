@@ -14,8 +14,8 @@ let package = Package(
             name: "Shacklendar",
             targets: ["Shacklendar"],
             bundleIdentifier: "com.shacklendar.app.ios",
-            displayVersion: "1.3.7",
-            bundleVersion: "8",
+            displayVersion: "1.3.8",
+            bundleVersion: "9",
             supportedDeviceFamilies: [
                 .pad,
                 .phone

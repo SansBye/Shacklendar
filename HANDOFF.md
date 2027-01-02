@@ -1,6 +1,6 @@
 # Shacklendar 项目交接文档（HANDOFF）
 
-> 最后更新：2026-12-29（安卓 v1.3.1 / iOS v1.3.7）
+> 最后更新：2027-01-02（安卓 v1.3.1 / iOS v1.3.8）
 > 新会话接手请先读完本文，再读 `ios/BUILD_DEPLOY.md`、`ios/LIVE_CONTAINER_MIGRATION.md`、`MIGRATION.md`。
 
 ---
@@ -13,7 +13,7 @@
 | 工作区 | `D:\AndroidProjects\Shacklendar` |
 | GitHub 仓库 | https://github.com/SansBye/Shacklendar （**Public**，无 token 可读；写入需凭证） |
 | 安卓版 | **v1.3.1**（versionCode 9）：Kotlin + Jetpack Compose + Room |
-| iOS 版 | **v1.3.7**（bundleVersion 8）：SwiftUI（Swift Playgrounds App 包 + XcodeGen 工程），位于 `ios/Shacklendar.swiftpm` |
+| iOS 版 | **v1.3.8**（bundleVersion 9）：SwiftUI（Swift Playgrounds App 包 + XcodeGen 工程），位于 `ios/Shacklendar.swiftpm` |
 | 数据互通 | 统一 JSON（`format: "shacklendar"`，v1），详见 `MIGRATION.md` |
 | iOS 分发 | GitHub Actions 云构建出未签名 IPA → Sideloadly/爱思助手签名安装（免费 Apple ID，7 天需重签） |
 
@@ -94,14 +94,14 @@ $env:ANDROID_USER_HOME="D:\AndroidProjects\Shacklendar\.toolchain\android-user-h
 6. **LiveContainer**：重签本体保留 guest 数据；**卸载 LiveContainer 会清空全部 guest 数据** → 定期导出 JSON。
 7. **导入语义**：两端均为**整体替换**（先校验后落库），导入前先导出备份。
 8. 免费签名：7 天到期；Sideloadly 的 Automatic Refresh / AltStore 自动刷新可自动续签（本质是定时重签，非延长证书）。
-9. **iOS 数字键盘（decimalPad）无回车键 + 竖排输入框被键盘遮挡**：v1.3.5 只挂键盘工具栏「完成」、v1.3.6 只改用 `safeAreaInset` 固定操作栏，用户实测仍无法点入第二项时薪。v1.3.7 最终方案：两项时薪**同一行并排**（第二项与第一项同高，键盘弹出时可直接点入）+ 固定操作栏加「下一项／上一项」+ `@FocusState` + UIKit `resignFirstResponder` 兜底 + `.scrollDismissesKeyboard(.immediately)`。
+9. **iOS 27.2.1 时薪输入焦点问题（多次修复失败）**：用户真机（iPhone 18 Pro Max、iOS 27.2.1、系统输入法）实测——v1.3.5 键盘工具栏「完成」后第二项点不进；v1.3.6 固定操作栏可收起键盘，但收起后加班时薪仍无法进入；v1.3.7 普通/加班并排后两项都点不进（不是键盘遮挡）。v1.3.8 改为**单个输入框 + 普通时薪／加班时薪分段选择**（切换选项直接聚焦同一输入框），不再依赖第二个 TextField；另保留 `safeAreaInset` 固定操作栏、`@FocusState` 与 UIKit `resignFirstResponder` 兜底。后续不要再仅凭“键盘遮挡”假设改布局，先在真机确认输入框是否获得焦点。
 
 ---
 
 ## 6. 版本历史摘要
 
 - 安卓：1.0 → 1.1.x（主题/背景/手势/统计重构）→ 1.2.x（搜索、按月时薪、统计明细、更多页布局、护眼背景）→ 1.3.0（JSON 导出/导入）→ **1.3.1**（表单按钮布局）。
-- iOS：1.0.0 → 1.3.1（对齐功能）→ 1.3.2（日期口径修复 + 签名提醒）→ 1.3.3（表单按钮布局）→ 1.3.4（LiveContainer 数据通道）→ 1.3.5（时薪输入键盘「完成」按钮，实测仍不足）→ 1.3.6（键盘上方固定「收起键盘／保存时薪」操作栏，实测仍不足）→ **1.3.7**（两项时薪并排 + 「下一项／上一项」+ UIKit 收键盘兜底）。
+- iOS：1.0.0 → 1.3.1（对齐功能）→ 1.3.2（日期口径修复 + 签名提醒）→ 1.3.3（表单按钮布局）→ 1.3.4（LiveContainer 数据通道）→ 1.3.5（时薪输入键盘「完成」按钮，实测仍不足）→ 1.3.6（固定操作栏，实测仍不足）→ 1.3.7（两项并排 + 下一项，实测两项都点不进）→ **1.3.8**（单输入框 + 普通/加班分段选择，修复输入焦点）。
 - 详见根目录 `CHANGELOG.md`（安卓）与 git log（iOS）。
 
 ---

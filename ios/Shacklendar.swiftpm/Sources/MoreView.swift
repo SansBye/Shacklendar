@@ -26,7 +26,7 @@ struct MoreView: View {
             }
             .frame(maxHeight: .infinity)
             Spacer()
-            Text("Shacklendar iOS v1.3.7")
+            Text("Shacklendar iOS v1.3.8")
                 .font(.caption)
                 .foregroundColor(pal.onSurfaceVariant)
                 .padding(.bottom, 12)

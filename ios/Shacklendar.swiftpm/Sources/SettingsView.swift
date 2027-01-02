@@ -21,9 +21,10 @@ struct SettingsView: View {
     @State private var pasteText = ""
     @State private var confirmImport = false
     @State private var pendingImportData: Data?
-    @FocusState private var focusedWageField: WageField?
+    @State private var editingField: WageField = .normal
+    @FocusState private var wageFieldFocused: Bool
 
-    /// 时薪输入框焦点（decimalPad 没有回车键，需要固定操作栏主动清除焦点）
+    /// 当前编辑哪一项时薪（页面上只保留一个输入框，切换选项即可改另一项）
     private enum WageField: Hashable {
         case normal
         case overtime
@@ -62,12 +63,29 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundColor(pal.onSurfaceVariant)
                     }
-                    // 两项时薪并排放置：键盘弹出时同一行的另一项始终可见、可直接点入，
-                    // 避免竖排时第二项被键盘/操作栏挡住而无法进入编辑。
-                    HStack(alignment: .top, spacing: 10) {
-                        wageFieldColumn("普通时薪（元/小时）", text: $normalText, field: .normal)
-                        wageFieldColumn("加班时薪（元/小时）", text: $overtimeText, field: .overtime)
-                    }
+                    // 只保留一个输入框：普通/加班时薪通过上方选项切换，
+                    // 不再依赖第二个 TextField 的可点击区域（实测第二项在不同布局下都无法获得焦点）。
+                    SegmentedRow(
+                        options: ["普通时薪", "加班时薪"],
+                        selection: Binding(
+                            get: { editingField == .normal ? 0 : 1 },
+                            set: { newValue in
+                                selectWageField(newValue == 0 ? .normal : .overtime)
+                            }
+                        ),
+                        pal: pal
+                    )
+                    TextField(editingField == .normal ? "普通时薪（元/小时）" : "加班时薪（元/小时）", text: editingWageBinding)
+                        .keyboardType(.decimalPad)
+                        .textFieldStyle(.plain)
+                        .padding(10)
+                        .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
+                        .focused($wageFieldFocused)
+                        .onChange(of: normalText) { _ in wageError = nil }
+                        .onChange(of: overtimeText) { _ in wageError = nil }
+                    Text("单位：元/小时。切换上方选项可分别编辑普通时薪与加班时薪。")
+                        .font(.caption)
+                        .foregroundColor(pal.onSurfaceVariant)
                     if let e = wageError {
                         Text(e).font(.footnote).foregroundColor(pal.error)
                     }
@@ -217,7 +235,7 @@ struct SettingsView: View {
                     .foregroundColor(pal.primary)
                 }
 
-                Text("Shacklendar iOS v1.3.7 · 与安卓版数据互通")
+                Text("Shacklendar iOS v1.3.8 · 与安卓版数据互通")
                     .font(.caption2)
                     .foregroundColor(pal.outline)
                     .frame(maxWidth: .infinity)
@@ -226,7 +244,7 @@ struct SettingsView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if focusedWageField != nil {
+            if wageFieldFocused {
                 wageEditingBar
             }
         }
@@ -352,20 +370,18 @@ struct SettingsView: View {
     /// 即使数字键盘没有回车键、输入框位置变化，也能收起键盘、切换输入项或直接保存。
     private var wageEditingBar: some View {
         HStack(spacing: 8) {
-            if let current = focusedWageField {
-                Button {
-                    focusedWageField = current == .normal ? .overtime : .normal
-                } label: {
-                    Text(current == .normal ? "下一项" : "上一项")
-                        .font(.subheadline)
-                        .foregroundColor(pal.onSurface)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 12)
-                        .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
-                }
+            Button {
+                selectWageField(editingField == .normal ? .overtime : .normal)
+            } label: {
+                Text(editingField == .normal ? "下一项" : "上一项")
+                    .font(.subheadline)
+                    .foregroundColor(pal.onSurface)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 12)
+                    .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
             }
             Button {
-                focusedWageField = nil
+                wageFieldFocused = false
                 hideKeyboard()
             } label: {
                 Text("收起键盘")
@@ -397,18 +413,31 @@ struct SettingsView: View {
         }
     }
 
-    private func wageFieldColumn(_ title: String, text: Binding<String>, field: WageField) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption)
-                .foregroundColor(pal.onSurfaceVariant)
-            inputField("0.00", text: text, field: field)
+    /// 单一输入框绑定到当前选中的时薪项
+    private var editingWageBinding: Binding<String> {
+        Binding(
+            get: { editingField == .normal ? normalText : overtimeText },
+            set: { newValue in
+                if editingField == .normal {
+                    normalText = newValue
+                } else {
+                    overtimeText = newValue
+                }
+            }
+        )
+    }
+
+    /// 切换当前编辑的时薪项，并让唯一的输入框保持/获得焦点
+    private func selectWageField(_ field: WageField) {
+        editingField = field
+        wageError = nil
+        DispatchQueue.main.async {
+            wageFieldFocused = true
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func saveWages() {
-        focusedWageField = nil
+        wageFieldFocused = false
         hideKeyboard()
         guard let n = Double(normalText), n >= 0 else {
             wageError = Double(normalText) == nil ? "请输入有效的普通时薪" : "普通时薪不能为负数"
@@ -422,16 +451,6 @@ struct SettingsView: View {
         store.saveWages(yearMonth: selectedYm, normal: n, overtime: o)
     }
 
-    private func inputField(_ label: String, text: Binding<String>, field: WageField) -> some View {
-        TextField(label, text: text)
-            .keyboardType(.decimalPad)
-            .textFieldStyle(.plain)
-            .padding(10)
-            .background(pal.surfaceVariant, in: RoundedRectangle(cornerRadius: 10))
-            .focused($focusedWageField, equals: field)
-            .onChange(of: text.wrappedValue) { _ in wageError = nil }
-    }
-
     /// 让当前第一响应者失焦，作为 @FocusState 清空之外的兜底（确保键盘真的收起）。
     private func hideKeyboard() {
         UIApplication.shared.sendAction(
@@ -443,7 +462,8 @@ struct SettingsView: View {
     }
 
     private func loadWagesFields() {
-        focusedWageField = nil
+        wageFieldFocused = false
+        editingField = .normal
         let (n, o) = store.wageForMonth(selectedYm)
         normalText = fmtPlain(n)
         overtimeText = fmtPlain(o)
